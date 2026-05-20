@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   runFullCycle, generateScan, _internals,
+  generateAssets, buildSchedule, generateExperiments,
 } from "./agentEngine.js";
 
 /**
@@ -473,7 +474,7 @@ function VariantBlock({ v, highlight }) {
 }
 
 // ---------- agent header ----------
-function AgentHeader({ cycle, onRescan, scanning, runTimestamps }) {
+function AgentHeader({ cycle, onRescan, scanning, runTimestamps, onLiveIdeate, ideating, liveMeta }) {
   return (
     <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-slate-950 via-slate-950 to-slate-900 p-4 mb-4 relative overflow-hidden">
       <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
@@ -500,14 +501,34 @@ function AgentHeader({ cycle, onRescan, scanning, runTimestamps }) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <button
-            onClick={onRescan}
-            disabled={scanning}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 hover:bg-cyan-400/15 text-cyan-100 text-sm disabled:opacity-50"
-          >
-            <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
-            {scanning ? "Running cycle…" : "Run full cycle"}
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={onLiveIdeate}
+              disabled={ideating}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-violet-400/40 bg-violet-400/10 hover:bg-violet-400/15 text-violet-100 text-sm disabled:opacity-50"
+              title="Send today's scans to Claude Sonnet 4.6 and replace ideated campaigns with the live response."
+            >
+              <Brain size={14} className={ideating ? "animate-pulse" : ""} />
+              {ideating ? "Ideating with Claude…" : "Ideate via Claude"}
+            </button>
+            <button
+              onClick={onRescan}
+              disabled={scanning}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 hover:bg-cyan-400/15 text-cyan-100 text-sm disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
+              {scanning ? "Running cycle…" : "Run full cycle"}
+            </button>
+          </div>
+          {liveMeta && (
+            <div className="text-[10px] text-violet-200 text-right">
+              live · {liveMeta.model} · in {liveMeta.usage?.input_tokens?.toLocaleString() ?? "?"} tok
+              {liveMeta.usage?.cache_read_input_tokens
+                ? ` (${liveMeta.usage.cache_read_input_tokens.toLocaleString()} cached)`
+                : ""}
+              {" "}/ out {liveMeta.usage?.output_tokens?.toLocaleString() ?? "?"} tok
+            </div>
+          )}
           <div className="text-[10px] text-slate-400 text-right">
             <div>Targets · IG · X · LinkedIn · YouTube</div>
             <div>Sources · X · Reddit · Discord · TG · FC · LI · YT · HN · TikTok</div>
@@ -524,6 +545,8 @@ export default function CRBRLMarketingManager() {
   const [scanIdx, setScanIdx] = useState(0);
   const [selectedCampaign, setSelectedCampaign] = useState(cycle.campaigns[0]?.id);
   const [scanning, setScanning] = useState(false);
+  const [ideating, setIdeating] = useState(false);
+  const [liveMeta, setLiveMeta] = useState(null);
 
   // simulate agent ticking: a soft re-roll every 60s of the active scan posts
   useEffect(() => {
@@ -549,7 +572,43 @@ export default function CRBRLMarketingManager() {
       setSelectedCampaign(next.campaigns[0]?.id);
       setScanIdx(0);
       setScanning(false);
+      setLiveMeta(null);
     }, 900);
+  };
+
+  const onLiveIdeate = async () => {
+    setIdeating(true);
+    try {
+      const r = await fetch("/api/ideate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scans: cycle.scans }),
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        alert(`Live ideation failed: ${j.error || r.statusText}`);
+        return;
+      }
+      const liveCampaigns = j.campaigns;
+      const assetsByCampaign = Object.fromEntries(
+        liveCampaigns.map(c => [c.id, generateAssets(c)])
+      );
+      const schedule = buildSchedule(liveCampaigns, new Date());
+      const experiments = generateExperiments(liveCampaigns);
+      setCycle(prev => ({
+        ...prev,
+        campaigns: liveCampaigns,
+        assetsByCampaign,
+        schedule,
+        experiments,
+      }));
+      setSelectedCampaign(liveCampaigns[0]?.id);
+      setLiveMeta(j._meta);
+    } catch (err) {
+      alert(`Live ideation failed: ${err.message}`);
+    } finally {
+      setIdeating(false);
+    }
   };
 
   const campaign = cycle.campaigns.find(c => c.id === selectedCampaign) || cycle.campaigns[0];
@@ -559,7 +618,15 @@ export default function CRBRLMarketingManager() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#0b1220_0%,_#020617_60%)] text-slate-200 p-4 md:p-6">
-      <AgentHeader cycle={cycle} onRescan={onRescan} scanning={scanning} runTimestamps={headerTimestamps} />
+      <AgentHeader
+        cycle={cycle}
+        onRescan={onRescan}
+        scanning={scanning}
+        runTimestamps={headerTimestamps}
+        onLiveIdeate={onLiveIdeate}
+        ideating={ideating}
+        liveMeta={liveMeta}
+      />
 
       <div className="grid grid-cols-1 gap-4">
         <ListeningPanel scans={cycle.scans} selectedScanIdx={scanIdx} setScanIdx={setScanIdx} />

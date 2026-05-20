@@ -9,6 +9,7 @@
     "preview": "vite preview --port 5173"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.88.0",
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.441.0",
     "react": "^18.2.0",
