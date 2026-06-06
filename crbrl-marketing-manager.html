@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRBRL.AI · Marketing Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/prop-types@15/prop-types.min.js"></script>
+  <script crossorigin src="https://unpkg.com/recharts@2/umd/Recharts.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background: #020617; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .fade-in { animation: fade-in .35s ease-out both; }
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pulse { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+    /* scrollbar */
+    .nice-scroll::-webkit-scrollbar { width: 6px; }
+    .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+    .nice-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useEffect, useMemo, useState } = React;
+    const {
+      ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+      AreaChart, Area, BarChart, Bar, Legend,
+    } = Recharts;
+
+    /* ---------------------- icons (inline SVGs) ---------------------- */
+    const Svg = ({ size = 14, className = "", children }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+           strokeLinejoin="round" className={className} aria-hidden="true">
+        {children}
+      </svg>
+    );
+    const IconMegaphone = (p) => <Svg {...p}><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></Svg>;
+    const IconSparkles  = (p) => <Svg {...p}><path d="M12 3v18"/><path d="M3 12h18"/><path d="M5.5 5.5l13 13"/><path d="M18.5 5.5l-13 13"/></Svg>;
+    const IconBrain     = (p) => <Svg {...p}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 21.485V5z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 21.485"/></Svg>;
+    const IconRefresh   = (p) => <Svg {...p}><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></Svg>;
+    const IconActivity  = (p) => <Svg {...p}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></Svg>;
+    const IconRadar     = (p) => <Svg {...p}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v9l6 3"/></Svg>;
+    const IconCalendar  = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></Svg>;
+    const IconFlask     = (p) => <Svg {...p}><path d="M10 2v6L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-10V2"/><path d="M8 2h8"/></Svg>;
+    const IconVideo     = (p) => <Svg {...p}><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/></Svg>;
+    const IconWand      = (p) => <Svg {...p}><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M15 9h0M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></Svg>;
+    const IconChevron   = (p) => <Svg {...p}><path d="m9 18 6-6-6-6"/></Svg>;
+    const IconEye       = (p) => <Svg {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></Svg>;
+    const IconUp        = (p) => <Svg {...p}><path d="M7 7h10v10"/><path d="M7 17 17 7"/></Svg>;
+    const IconDown      = (p) => <Svg {...p}><path d="M7 17h10V7"/><path d="M7 7l10 10"/></Svg>;
+    const IconMinus     = (p) => <Svg {...p}><path d="M5 12h14"/></Svg>;
+    const IconThumbUp   = (p) => <Svg {...p}><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H7"/></Svg>;
+    const IconThumbDn   = (p) => <Svg {...p}><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H17"/></Svg>;
+    const IconZap       = (p) => <Svg {...p}><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></Svg>;
+    // Platform glyphs — small letter badges, recognizable without trademarked logos
+    const PlatformBadge = ({ p, size = 12 }) => {
+      const letters = { X: "X", Instagram: "IG", LinkedIn: "in", YouTube: "YT" };
+      const colors  = { X: "bg-slate-100 text-slate-900", Instagram: "bg-pink-400/20 text-pink-200",
+                        LinkedIn: "bg-cyan-400/20 text-cyan-200", YouTube: "bg-red-400/20 text-red-200" };
+      return (
+        <span className={`inline-flex items-center justify-center rounded font-semibold ${colors[p]||"bg-slate-700 text-slate-200"}`}
+              style={{ width: size+8, height: size+4, fontSize: size-2 }}>
+          {letters[p] || p[0]}
+        </span>
+      );
+    };
+
+    /* ---------------------- agent engine ---------------------- */
+    const PLATFORMS = ["X", "Instagram", "LinkedIn", "YouTube"];
+    const SOURCES = [
+      { id: "x",        label: "X / Twitter" },
+      { id: "reddit",   label: "Reddit" },
+      { id: "discord",  label: "Discord servers" },
+      { id: "telegram", label: "Telegram channels" },
+      { id: "farcaster",label: "Farcaster" },
+      { id: "linkedin", label: "LinkedIn" },
+      { id: "youtube",  label: "YouTube comments" },
+      { id: "hn",       label: "Hacker News" },
+      { id: "tiktok",   label: "TikTok" },
+    ];
+    const THEMES = [
+      "RWA tokenization", "AI x crypto convergence", "On-chain provenance",
+      "Fraud rollback / consumer protection", "Yield-bearing collectibles",
+      "Fractional luxury (watches / art)", "AI-native compliance & KYC",
+      "Programmable royalties", "Cross-chain liquidity",
+      "Institutional adoption of RWAs",
+    ];
+    const SCAN_WINDOWS = [
+      { label: "Morning",  hour: 7,  utc: "07:00" },
+      { label: "Midday",   hour: 13, utc: "13:00" },
+      { label: "Evening",  hour: 20, utc: "20:00" },
+    ];
+    const ANGLES = [
+      { name: "Receipts thread",      hook: "Show, don't tell. Pull the on-chain receipts from this week." },
+      { name: "Founder POV reel",     hook: "60s founder monologue answering the loudest objection from the scan." },
+      { name: "Side-by-side demo",    hook: "Legacy custodian vs CRBRL.AI: same trade, two outcomes." },
+      { name: "Carousel explainer",   hook: "10-slide deep dive: how rollback assurance actually works." },
+      { name: "Meme + macro combo",   hook: "Meme on top, hard data underneath. Built to be screenshot-quoted." },
+      { name: "Customer testimonial", hook: "One real holder, one real fraud rollback, told in 45s." },
+      { name: "Live AMA teaser",      hook: "Tease a 30-min AMA on the dominant theme; capture handles." },
+      { name: "Data-viz drop",        hook: "Single chart. 0.2% baseline vs 7% industry. Captioned." },
+    ];
+    const OPTIMAL_SLOTS_UTC = { X:[13,16,21], Instagram:[12,17,22], LinkedIn:[12,14,18], YouTube:[16,21] };
+    const PALETTES = [
+      ["#00E5FF","#0EA5E9","#0B1220"],
+      ["#7C3AED","#22D3EE","#0B1220"],
+      ["#F472B6","#22D3EE","#0B1220"],
+      ["#FACC15","#0EA5E9","#0B1220"],
+    ];
+    const VIDEO_BEATS = [
+      "0:00 Hook — surface the loudest objection from the scan",
+      "0:05 Stakes — what the holder loses without rollback",
+      "0:15 Reveal — CRBRL.AI rollback receipt on screen",
+      "0:30 Proof — 0.2% vs 7% industry baseline overlay",
+      "0:45 CTA — link in bio, vault open today",
+    ];
+
+    function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+    function seedFromDate(d){return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate();}
+    const pick = (r,a)=>a[Math.floor(r()*a.length)];
+    function pickN(r,a,n){const c=[...a],o=[];while(o.length<n&&c.length)o.push(c.splice(Math.floor(r()*c.length),1)[0]);return o;}
+    const range = (n)=>Array.from({length:n},(_,i)=>i);
+
+    function genPost(rng, theme, source) {
+      const T = [
+        `Just saw another fraud rollback story — when will mainstream platforms catch up? ${theme}`,
+        `Why is nobody talking about ${theme}? The on-chain data is screaming.`,
+        `Hot take: ${theme} is the only thing that matters in Q3.`,
+        `Mid-curve take incoming: ${theme} > L2 narratives.`,
+        `If ${theme} actually works, every legacy custodian is cooked.`,
+        `${theme} is what RWAs were supposed to be from day one.`,
+        `My grandma asked me about ${theme} today. We are early-late.`,
+        `The whole pitch of ${theme} only lands if the AI layer is auditable.`,
+        `Anybody else watching the volume spike on ${theme}?`,
+        `Spent the weekend on ${theme}. Convinced the next bull run rhymes with this.`,
+      ];
+      const bias = rng();
+      const sent = bias > 0.78 ? "positive" : bias < 0.18 ? "negative" : "neutral";
+      return {
+        source: source.label,
+        sourceId: source.id,
+        text: T[Math.floor(rng()*T.length)],
+        theme,
+        sentiment: sent,
+        sentimentScore: Number((bias*2-1).toFixed(2)),
+        engagement: Math.round(50 + rng()*2400),
+        author: `@${pick(rng,["onchainlee","rwa_anon","sushiwatcher","dani_eth","provenance.eth","lux_collector","gm_alpha","kibo","midcurver"])}`,
+      };
+    }
+    function writeSummary(win, top, sc, net) {
+      const tone = net > 0.15 ? "bullish" : net < -0.15 ? "bearish / defensive" : "mixed and exploratory";
+      const lead = top[0]?.name ?? "RWA tokenization";
+      return [
+        `${win.label} scan: target audience is leaning ${tone}.`,
+        `Dominant conversation: "${lead}" with ${top.map(t=>t.name).slice(1).join(", ")} as secondaries.`,
+        `Sentiment mix — ${sc.positive} positive / ${sc.neutral} neutral / ${sc.negative} negative.`,
+        `Action: lead with ${lead} angle; rebut FUD on negative threads with proof-of-reserve / rollback receipts.`,
+      ].join(" ");
+    }
+    function generateScan(win, date=new Date()) {
+      const seed = seedFromDate(date)+win.hour;
+      const rng = mulberry32(seed);
+      const themes = pickN(rng, THEMES, 5);
+      const N = 9;
+      const posts = range(N).map(()=>genPost(rng, pick(rng,themes), pick(rng,SOURCES)));
+      const sc = posts.reduce((m,p)=>(m[p.sentiment]=(m[p.sentiment]||0)+1,m),{positive:0,neutral:0,negative:0});
+      const tc = posts.reduce((m,p)=>(m[p.theme]=(m[p.theme]||0)+1,m),{});
+      const top = Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>({name:n,count:c}));
+      const tot = posts.reduce((s,p)=>s+p.engagement,0);
+      const net = posts.reduce((s,p)=>s+p.sentimentScore,0)/posts.length;
+      return {
+        window: win.label, runAt: `${win.utc} UTC`, seed, posts,
+        summary: writeSummary(win, top, sc, net),
+        sentiment: sc, netSentiment: Number(net.toFixed(2)),
+        topThemes: top, totalEngagement: tot,
+        sourceBreakdown: SOURCES.map(s=>({source:s.label, mentions:posts.filter(p=>p.sourceId===s.id).length})),
+      };
+    }
+    function generateDailyScans(date=new Date()) { return SCAN_WINDOWS.map(w=>generateScan(w,date)); }
+
+    function ideateCampaign(rng, theme, scan) {
+      const angle = pick(rng, ANGLES);
+      const negShare = scan.sentiment.negative / scan.posts.length;
+      const stance = negShare > 0.33 ? "defensive (rebut FUD)"
+                   : negShare < 0.12 ? "offensive (press advantage)"
+                   : "balanced (educate + convert)";
+      const platforms = pickN(rng, PLATFORMS, 2 + Math.floor(rng()*3));
+      const id = `CMP-${(scan.seed % 9000 + Math.floor(rng()*1000)).toString(36).toUpperCase()}`;
+      return {
+        id, title: `${angle.name}: ${theme}`, theme, angle: angle.name, hook: angle.hook, stance, platforms,
+        cta: pick(rng, ["Open a CRBRL.AI vault →","See live rollback receipts →","Join the next provenance drop →","Reserve fractional access →","DM \"Receipts\" for the data pack →"]),
+        estReach: Math.round(8000 + rng()*92000),
+        confidence: Number((0.55 + rng()*0.4).toFixed(2)),
+        rationale: `Scan flagged "${theme}" as a top-3 theme at ${stance}. ${angle.name} historically lifts CTR ${(2+rng()*4).toFixed(1)}x on this audience.`,
+      };
+    }
+    function ideateFromScans(scans) {
+      const seed = scans.reduce((s,sc)=>s+sc.seed,0);
+      const rng = mulberry32(seed);
+      const all = scans.flatMap(s=>s.topThemes);
+      const merged = {};
+      all.forEach(t=>merged[t.name]=(merged[t.name]||0)+t.count);
+      const ranked = Object.entries(merged).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n])=>n);
+      return ranked.map(theme => ideateCampaign(rng, theme, scans[Math.floor(rng()*scans.length)]));
+    }
+    function generateAssets(campaign) {
+      const rng = mulberry32(parseInt(campaign.id.replace(/[^0-9A-Z]/g,""), 36) || 1);
+      const palette = pick(rng, PALETTES);
+      const stills = range(3).map(i => ({
+        id: `${campaign.id}-V${i+1}`, palette,
+        headline: pick(rng, [
+          `${campaign.theme}: receipts inside.`,
+          `Your custodian can't do this.`,
+          `0.2% fraud baseline. Read that twice.`,
+          `Rollback isn't reversal. It's protection.`,
+          `${campaign.theme} — finally legible on-chain.`,
+        ]),
+        subline: campaign.hook, body: campaign.cta,
+        aspectByPlatform: { X:"16:9", Instagram:"4:5", LinkedIn:"1.91:1", YouTube:"16:9" },
+      }));
+      const video = { id:`${campaign.id}-VID`, durationSec:45, storyboard:VIDEO_BEATS,
+        voiceover:"Confident, mid-tempo, founder-led. No music bed under VO." };
+      return { stills, video };
+    }
+    function buildSchedule(campaigns, startDate=new Date()) {
+      const rng = mulberry32(seedFromDate(startDate)+7);
+      const out = [];
+      campaigns.forEach((c, ci) => {
+        c.platforms.forEach(p => {
+          const slots = OPTIMAL_SLOTS_UTC[p] || [15];
+          const day = (ci + Math.floor(rng()*2)) % 7;
+          const slot = slots[Math.floor(rng()*slots.length)];
+          const when = new Date(startDate);
+          when.setUTCDate(when.getUTCDate()+day);
+          when.setUTCHours(slot,0,0,0);
+          out.push({
+            id: `${c.id}-${p}`, campaignId: c.id, platform: p,
+            when: when.toISOString(),
+            status: rng()>0.18?"queued":"drafting",
+            variant: `V${1+Math.floor(rng()*3)}`,
+          });
+        });
+      });
+      return out.sort((a,b)=>a.when.localeCompare(b.when));
+    }
+    function generateExperiments(campaigns) {
+      const rng = mulberry32(campaigns.reduce((s,c)=>s+c.id.length,0)+11);
+      return campaigns.slice(0,4).map(c => {
+        const a={variant:"A",impressions:Math.round(5000+rng()*25000),clicks:0,ctr:0};
+        const b={variant:"B",impressions:Math.round(5000+rng()*25000),clicks:0,ctr:0};
+        const base = 0.018 + rng()*0.04;
+        const lift = (rng()-0.4)*0.6;
+        a.clicks = Math.round(a.impressions*base);
+        b.clicks = Math.round(b.impressions*base*(1+lift));
+        a.ctr = +(a.clicks/a.impressions*100).toFixed(2);
+        b.ctr = +(b.clicks/b.impressions*100).toFixed(2);
+        const liftPct = +(((b.ctr-a.ctr)/a.ctr)*100).toFixed(1);
+        const p = (a.clicks+b.clicks)/(a.impressions+b.impressions);
+        const se = Math.sqrt(p*(1-p)*(1/a.impressions+1/b.impressions));
+        const z = se===0 ? 0 : (b.clicks/b.impressions - a.clicks/a.impressions)/se;
+        const sig = Math.abs(z) >= 1.96;
+        return {
+          campaignId:c.id, title:c.title,
+          hypothesis:`Variant B (${c.angle} w/ stronger hook) lifts CTR vs control on ${c.platforms.join(", ")}.`,
+          a,b, liftPct, z:+z.toFixed(2), significant:sig,
+          decision: sig ? (liftPct>0?"PROMOTE B → roll out as new control":"REVERT to A → archive B") : "KEEP RUNNING → not yet significant",
+        };
+      });
+    }
+    function generateLearningCurve(days=30) {
+      const out=[]; const rng=mulberry32(seedFromDate(new Date())+99);
+      let ctr=1.6, eng=2.1, conv=0.7;
+      for (let i=days;i>=0;i--){
+        ctr += (rng()-0.35)*0.08;
+        eng += (rng()-0.35)*0.12;
+        conv += (rng()-0.4)*0.05;
+        ctr=Math.max(1.4,ctr); eng=Math.max(1.6,eng); conv=Math.max(0.5,conv);
+        const d=new Date(); d.setUTCDate(d.getUTCDate()-i);
+        out.push({day:`${d.getUTCMonth()+1}/${d.getUTCDate()}`, ctr:+ctr.toFixed(2), engagement:+eng.toFixed(2), conversion:+conv.toFixed(2)});
+      }
+      return out;
+    }
+    function runFullCycle(date=new Date()) {
+      const scans = generateDailyScans(date);
+      const campaigns = ideateFromScans(scans);
+      const assetsByCampaign = Object.fromEntries(campaigns.map(c=>[c.id, generateAssets(c)]));
+      const schedule = buildSchedule(campaigns, date);
+      const experiments = generateExperiments(campaigns);
+      const learning = generateLearningCurve(30);
+      return { date: date.toISOString(), scans, campaigns, assetsByCampaign, schedule, experiments, learning };
+    }
+
+    const SENT_COLOR = { positive:"#22D3EE", neutral:"#64748B", negative:"#F472B6" };
+
+    /* ---------------------- atoms ---------------------- */
+    const Chip = ({ children, tone="default" }) => {
+      const tones = {
+        default: "border-cyan-400/30 text-cyan-200 bg-cyan-400/5",
+        warn:    "border-pink-400/40 text-pink-200 bg-pink-400/5",
+        ok:      "border-emerald-400/40 text-emerald-200 bg-emerald-400/5",
+        muted:   "border-slate-500/40 text-slate-300 bg-slate-500/5",
+      };
+      return <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] uppercase tracking-wider ${tones[tone]}`}>{children}</span>;
+    };
+    const Card = ({ title, icon, right, children, accent="cyan" }) => {
+      const ring = accent==="pink" ? "ring-pink-400/20"
+        : accent==="violet" ? "ring-violet-400/20"
+        : accent==="emerald" ? "ring-emerald-400/20" : "ring-cyan-400/20";
+      return (
+        <div className={`relative rounded-2xl bg-slate-950/70 ring-1 ${ring} p-4 overflow-hidden`}>
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2 text-cyan-200">
+              {icon}
+              <h3 className="text-sm font-semibold tracking-wide">{title}</h3>
+            </div>
+            {right}
+          </div>
+          {children}
+        </div>
+      );
+    };
+    const Stat = ({ label, value, delta, trend="up" }) => (
+      <div className="rounded-xl bg-slate-900/60 border border-slate-700/50 p-3">
+        <div className="text-[10px] uppercase tracking-wider text-slate-400">{label}</div>
+        <div className="mt-1 text-xl font-semibold text-cyan-100 tabular-nums">{value}</div>
+        {delta != null && (
+          <div className={`mt-1 inline-flex items-center gap-1 text-[11px] ${trend==="up"?"text-emerald-300":"text-pink-300"}`}>
+            {trend==="up" ? <IconUp size={12}/> : <IconDown size={12}/>} {delta}
+          </div>
+        )}
+      </div>
+    );
+    function SentimentBar({ counts }) {
+      const total = counts.positive + counts.neutral + counts.negative || 1;
+      const pct = k => (counts[k]/total)*100;
+      return (
+        <div className="w-full h-2 rounded-full overflow-hidden bg-slate-800/60 flex">
+          <div style={{ width: `${pct("positive")}%`, background: SENT_COLOR.positive }} />
+          <div style={{ width: `${pct("neutral")}%`,  background: SENT_COLOR.neutral }} />
+          <div style={{ width: `${pct("negative")}%`, background: SENT_COLOR.negative }} />
+        </div>
+      );
+    }
+
+    /* ---------------------- panels ---------------------- */
+    function ListeningPanel({ scans, scanIdx, setScanIdx }) {
+      const scan = scans[scanIdx];
+      return (
+        <Card title="Listening — 3x Daily Scans" icon={<IconRadar size={16}/>} right={
+          <div className="flex gap-1 flex-wrap">
+            {scans.map((s,i)=>(
+              <button key={s.window} onClick={()=>setScanIdx(i)}
+                className={`px-2 py-1 rounded-md text-[10px] uppercase tracking-wider border ${i===scanIdx?"border-cyan-400/60 bg-cyan-400/10 text-cyan-100":"border-slate-700/60 text-slate-300 hover:text-cyan-200"}`}>
+                {s.window} · {s.runAt}
+              </button>
+            ))}
+          </div>
+        }>
+          <div className="grid grid-cols-12 gap-3">
+            <div className="col-span-12 lg:col-span-7 space-y-3">
+              <div className="rounded-xl border border-cyan-400/15 bg-cyan-400/5 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-cyan-300 mb-1 flex items-center gap-1">
+                  <IconBrain size={11}/> Agent summary
+                </div>
+                <p className="text-sm leading-relaxed text-slate-200">{scan.summary}</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Stat label="Posts scanned" value={scan.posts.length*14} delta="+8% wow" />
+                <Stat label="Net sentiment" value={scan.netSentiment} delta={scan.netSentiment>0?"bullish":"soft"} trend={scan.netSentiment>0?"up":"down"} />
+                <Stat label="Total engagement" value={scan.totalEngagement.toLocaleString()} delta="+12% vs prev scan" />
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Sentiment mix</div>
+                <SentimentBar counts={scan.sentiment}/>
+                <div className="mt-2 flex gap-3 text-[11px] text-slate-300">
+                  <span className="inline-flex items-center gap-1"><IconThumbUp size={11} className="text-cyan-300"/> {scan.sentiment.positive} positive</span>
+                  <span className="inline-flex items-center gap-1"><IconMinus size={11} className="text-slate-400"/> {scan.sentiment.neutral} neutral</span>
+                  <span className="inline-flex items-center gap-1"><IconThumbDn size={11} className="text-pink-300"/> {scan.sentiment.negative} negative</span>
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Source breakdown</div>
+                <div className="h-40">
+                  <ResponsiveContainer>
+                    <BarChart data={scan.sourceBreakdown} margin={{top:4,right:8,left:-16,bottom:0}}>
+                      <CartesianGrid stroke="#1e293b" strokeDasharray="3 3"/>
+                      <XAxis dataKey="source" tick={{fill:"#94a3b8",fontSize:10}} angle={-25} dy={6} interval={0}/>
+                      <YAxis tick={{fill:"#94a3b8",fontSize:10}} allowDecimals={false}/>
+                      <Tooltip contentStyle={{background:"#020617",border:"1px solid #334155",fontSize:12}}/>
+                      <Bar dataKey="mentions" fill="#22d3ee" radius={[3,3,0,0]}/>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+            <div className="col-span-12 lg:col-span-5 space-y-2">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Top themes (this scan)</div>
+              {scan.topThemes.map((t,i)=>(
+                <div key={t.name} className="flex items-center justify-between rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-cyan-400 tabular-nums text-xs">#{i+1}</span>
+                    <span className="text-sm text-slate-100">{t.name}</span>
+                  </div>
+                  <Chip>{t.count} mentions</Chip>
+                </div>
+              ))}
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 mt-3">Live post stream</div>
+              <div className="max-h-72 overflow-y-auto pr-1 space-y-2 nice-scroll">
+                {scan.posts.map((p,i)=>(
+                  <div key={i} className="fade-in rounded-lg border border-slate-700/50 bg-slate-900/40 p-2.5 text-xs" style={{animationDelay:`${i*20}ms`}}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-slate-300">{p.author}</span>
+                      <div className="flex items-center gap-2">
+                        <Chip tone="muted">{p.source}</Chip>
+                        <Chip tone={p.sentiment==="positive"?"ok":p.sentiment==="negative"?"warn":"muted"}>
+                          {p.sentiment} {p.sentimentScore>=0?"+":""}{p.sentimentScore}
+                        </Chip>
+                      </div>
+                    </div>
+                    <p className="text-slate-200 leading-snug">{p.text}</p>
+                    <div className="mt-1.5 flex items-center gap-3 text-[10px] text-slate-400">
+                      <span className="inline-flex items-center gap-1"><IconEye size={10}/>{p.engagement.toLocaleString()}</span>
+                      <span>· theme: <span className="text-cyan-300">{p.theme}</span></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Card>
+      );
+    }
+
+    function IdeationPanel({ campaigns, selectedId, setSelectedId }) {
+      return (
+        <Card title="Ideation — Auto-derived Campaign Concepts" icon={<IconSparkles size={16}/>} accent="violet" right={<Chip>seeded by today's scans</Chip>}>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {campaigns.map(c => {
+              const active = selectedId === c.id;
+              return (
+                <button key={c.id} onClick={()=>setSelectedId(c.id)}
+                  className={`text-left rounded-xl border p-3 transition ${active?"border-cyan-400/60 bg-cyan-400/5 ring-1 ring-cyan-400/30":"border-slate-700/50 bg-slate-900/40 hover:border-cyan-400/40"}`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] uppercase tracking-wider text-cyan-300">{c.id}</span>
+                    <Chip tone={c.stance.startsWith("offensive")?"ok":c.stance.startsWith("defensive")?"warn":"default"}>{c.stance}</Chip>
+                  </div>
+                  <div className="text-sm font-semibold text-slate-100 leading-snug">{c.title}</div>
+                  <div className="mt-1 text-xs text-slate-300 leading-snug">{c.hook}</div>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {c.platforms.map(p => (
+                      <span key={p} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-700/60 text-[10px] text-slate-300">
+                        <PlatformBadge p={p} size={10}/> {p}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>est. reach <span className="text-cyan-200">{c.estReach.toLocaleString()}</span></span>
+                    <span>confidence <span className="text-cyan-200">{(c.confidence*100).toFixed(0)}%</span></span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      );
+    }
+
+    function PreviewTile({ variant, campaign }) {
+      const [p1, p2, bg] = variant.palette;
+      return (
+        <div className="rounded-xl overflow-hidden border border-slate-700/50">
+          <div className="relative aspect-[4/5] p-4 flex flex-col justify-between"
+            style={{
+              background: `radial-gradient(120% 80% at 20% 10%, ${p1}33 0%, transparent 60%), radial-gradient(120% 80% at 80% 90%, ${p2}33 0%, transparent 60%), ${bg}`,
+            }}>
+            <div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest" style={{color:p1}}>
+                <span className="inline-block w-2 h-2 rounded-full" style={{background:p1}}/>
+                CRBRL.AI · {variant.id}
+              </div>
+              <h4 className="mt-3 text-xl font-bold leading-tight text-white">{variant.headline}</h4>
+              <p className="mt-1 text-xs text-slate-200/80 leading-snug">{variant.subline}</p>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-300/70 mb-1">CTA</div>
+              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/10 text-xs text-white">
+                {variant.body} <IconChevron size={12}/>
+              </div>
+            </div>
+          </div>
+          <div className="bg-slate-950/70 px-3 py-2 text-[10px] text-slate-300 flex items-center gap-3 flex-wrap">
+            {Object.entries(variant.aspectByPlatform).map(([p,a]) => (
+              <span key={p} className="inline-flex items-center gap-1"><PlatformBadge p={p} size={10}/> {p} · {a}</span>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    function StudioPanel({ campaign, assets }) {
+      if (!campaign || !assets) return null;
+      return (
+        <Card title="Content Studio — Generated Assets" icon={<IconWand size={16}/>} accent="emerald" right={<Chip tone="ok">3 still variants · 1 storyboard</Chip>}>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            {assets.stills.map(s => <PreviewTile key={s.id} variant={s} campaign={campaign}/>)}
+          </div>
+          <div className="mt-3 rounded-xl border border-slate-700/50 bg-slate-900/40 p-3">
+            <div className="flex items-center gap-2 mb-2 text-cyan-200 text-sm"><IconVideo size={14}/> Storyboard · {assets.video.durationSec}s</div>
+            <ol className="grid grid-cols-1 md:grid-cols-5 gap-2 text-[11px]">
+              {assets.video.storyboard.map((b,i)=>(
+                <li key={i} className="rounded-md border border-slate-700/40 bg-slate-950/60 p-2 text-slate-200 leading-snug">{b}</li>
+              ))}
+            </ol>
+            <div className="mt-2 text-[11px] text-slate-400">VO direction · {assets.video.voiceover}</div>
+          </div>
+        </Card>
+      );
+    }
+
+    function SchedulerPanel({ schedule }) {
+      const byDay = useMemo(() => {
+        const m = {};
+        schedule.forEach(s => {
+          const d = s.when.slice(0,10);
+          (m[d]=m[d]||[]).push(s);
+        });
+        return m;
+      }, [schedule]);
+      return (
+        <Card title="Scheduler — 7-Day Multi-platform Queue" icon={<IconCalendar size={16}/>} right={<Chip>posting times in UTC · auto-optimized per platform</Chip>}>
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2">
+            {Object.entries(byDay).slice(0,7).map(([day, posts])=>(
+              <div key={day} className="rounded-lg border border-slate-700/50 bg-slate-900/40 p-2 min-h-[180px]">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-2">{day}</div>
+                <div className="space-y-1.5">
+                  {posts.map(p => (
+                    <div key={p.id} className="rounded-md border border-slate-700/40 bg-slate-950/60 p-1.5 text-[10px]">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="inline-flex items-center gap-1 text-cyan-200"><PlatformBadge p={p.platform} size={10}/> {p.platform}</span>
+                        <span className="text-slate-400">{p.when.slice(11,16)} UTC</span>
+                      </div>
+                      <div className="text-slate-300 leading-tight">{p.campaignId} · {p.variant}</div>
+                      <Chip tone={p.status==="queued"?"ok":"muted"}>{p.status}</Chip>
+                    </div>
+                  ))}
+                  {!posts.length && <div className="text-[10px] text-slate-500">—</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      );
+    }
+
+    function VariantBlock({ v, highlight }) {
+      return (
+        <div className={`rounded-lg border p-2 ${highlight?"border-cyan-400/40 bg-cyan-400/5":"border-slate-700/50 bg-slate-950/40"}`}>
+          <div className="text-[10px] uppercase tracking-wider text-slate-400">Variant {v.variant}</div>
+          <div className="grid grid-cols-3 gap-1 mt-1">
+            <div><div className="text-[9px] text-slate-500">IMPR</div><div className="text-slate-100 tabular-nums">{v.impressions.toLocaleString()}</div></div>
+            <div><div className="text-[9px] text-slate-500">CLICKS</div><div className="text-slate-100 tabular-nums">{v.clicks.toLocaleString()}</div></div>
+            <div><div className="text-[9px] text-slate-500">CTR</div><div className="text-slate-100 tabular-nums">{v.ctr}%</div></div>
+          </div>
+        </div>
+      );
+    }
+    function ABLab({ experiments, learning }) {
+      return (
+        <Card title="A/B Lab — Live Experiments & Learning" icon={<IconFlask size={16}/>} accent="pink" right={<Chip tone="warn">2-prop z-test · α=0.05</Chip>}>
+          <div className="grid grid-cols-12 gap-3">
+            <div className="col-span-12 lg:col-span-7 space-y-2">
+              {experiments.map(e => (
+                <div key={e.campaignId} className="rounded-xl border border-slate-700/50 bg-slate-900/40 p-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="text-sm text-slate-100 font-medium">{e.title}</div>
+                    <Chip tone={e.significant?"ok":"muted"}>z={e.z} {e.significant?"· significant":"· not yet"}</Chip>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mb-2">{e.hypothesis}</div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <VariantBlock v={e.a}/>
+                    <VariantBlock v={e.b} highlight={e.liftPct>0}/>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px]">
+                    <span className={`${e.liftPct>=0?"text-emerald-300":"text-pink-300"} inline-flex items-center gap-1`}>
+                      {e.liftPct>=0 ? <IconUp size={12}/> : <IconDown size={12}/>}
+                      Lift {e.liftPct>=0?"+":""}{e.liftPct}%
+                    </span>
+                    <span className="text-cyan-200">Decision · {e.decision}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="col-span-12 lg:col-span-5">
+              <div className="rounded-xl border border-slate-700/50 bg-slate-900/40 p-3 h-full">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1">30-day learning curve</div>
+                <div className="h-64">
+                  <ResponsiveContainer>
+                    <AreaChart data={learning} margin={{top:8,right:8,left:-16,bottom:0}}>
+                      <defs>
+                        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%"  stopColor="#22d3ee" stopOpacity={0.5}/>
+                          <stop offset="100%" stopColor="#22d3ee" stopOpacity={0}/>
+                        </linearGradient>
+                        <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%"  stopColor="#a78bfa" stopOpacity={0.5}/>
+                          <stop offset="100%" stopColor="#a78bfa" stopOpacity={0}/>
+                        </linearGradient>
+                        <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%"  stopColor="#f472b6" stopOpacity={0.5}/>
+                          <stop offset="100%" stopColor="#f472b6" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="#1e293b" strokeDasharray="3 3"/>
+                      <XAxis dataKey="day" tick={{fill:"#94a3b8",fontSize:10}}/>
+                      <YAxis tick={{fill:"#94a3b8",fontSize:10}}/>
+                      <Tooltip contentStyle={{background:"#020617",border:"1px solid #334155",fontSize:12}}/>
+                      <Legend wrapperStyle={{fontSize:11}}/>
+                      <Area type="monotone" dataKey="ctr"        stroke="#22d3ee" fill="url(#g1)" name="CTR %"/>
+                      <Area type="monotone" dataKey="engagement" stroke="#a78bfa" fill="url(#g2)" name="Eng %"/>
+                      <Area type="monotone" dataKey="conversion" stroke="#f472b6" fill="url(#g3)" name="Conv %"/>
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 text-[11px] text-slate-400">
+                  Agent retrains the bandit nightly. Winning variants are promoted to control; losers are archived with their feature vector for future ideation.
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      );
+    }
+
+    function AgentHeader({ onRescan, scanning, runTimestamps }) {
+      return (
+        <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-slate-950 via-slate-950 to-slate-900 p-4 mb-4 relative overflow-hidden">
+          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl"/>
+          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-violet-500/10 blur-3xl"/>
+          <div className="relative flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <div className="flex items-center gap-2 text-cyan-300 text-[10px] uppercase tracking-[0.3em]">
+                <IconMegaphone size={12}/> CRBRL.AI · Marketing Manager
+              </div>
+              <h1 className="mt-1 text-2xl font-bold text-white">
+                Always-on agent. Listening, ideating, shipping &mdash; every day, three times.
+              </h1>
+              <p className="mt-1 max-w-2xl text-sm text-slate-300">
+                Scans 9 social surfaces, summarizes with sentiment, ideates campaigns aligned to today's themes,
+                generates per-platform creative, schedules at optimal slots and split-tests every variant.
+                The agent keeps the post that wins.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                {runTimestamps.map(t => (
+                  <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-cyan-400/20 text-cyan-200 bg-cyan-400/5">
+                    <IconActivity size={10}/> last scan · {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <button onClick={onRescan} disabled={scanning}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 hover:bg-cyan-400/15 text-cyan-100 text-sm disabled:opacity-50">
+                <span className={scanning ? "spin inline-flex" : "inline-flex"}><IconRefresh size={14}/></span>
+                {scanning ? "Running cycle…" : "Run full cycle"}
+              </button>
+              <div className="text-[10px] text-slate-400 text-right">
+                <div>Targets · IG · X · LinkedIn · YouTube</div>
+                <div>Sources · X · Reddit · Discord · TG · FC · LI · YT · HN · TikTok</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [cycle, setCycle] = useState(() => runFullCycle(new Date()));
+      const [scanIdx, setScanIdx] = useState(0);
+      const [selectedCampaign, setSelectedCampaign] = useState(cycle.campaigns[0]?.id);
+      const [scanning, setScanning] = useState(false);
+
+      // soft re-roll the active scan every 60s
+      useEffect(() => {
+        const t = setInterval(() => {
+          setCycle(prev => {
+            const win = SCAN_WINDOWS[scanIdx]; if (!win) return prev;
+            const d = new Date(); d.setUTCMinutes(d.getUTCMinutes()+Math.floor(Math.random()*30));
+            const fresh = generateScan(win, d);
+            return { ...prev, scans: prev.scans.map((s,i)=>i===scanIdx?fresh:s) };
+          });
+        }, 60_000);
+        return () => clearInterval(t);
+      }, [scanIdx]);
+
+      const onRescan = () => {
+        setScanning(true);
+        setTimeout(() => {
+          const next = runFullCycle(new Date(Date.now() + Math.random()*86400000));
+          setCycle(next);
+          setSelectedCampaign(next.campaigns[0]?.id);
+          setScanIdx(0);
+          setScanning(false);
+        }, 900);
+      };
+
+      const campaign = cycle.campaigns.find(c => c.id === selectedCampaign) || cycle.campaigns[0];
+      const assets = cycle.assetsByCampaign[campaign?.id];
+      const headerTimestamps = cycle.scans.map(s => `${s.window} ${s.runAt}`);
+
+      return (
+        <div className="min-h-screen p-4 md:p-6" style={{background:"radial-gradient(ellipse at top, #0b1220 0%, #020617 60%)"}}>
+          <AgentHeader onRescan={onRescan} scanning={scanning} runTimestamps={headerTimestamps}/>
+          <div className="grid grid-cols-1 gap-4">
+            <ListeningPanel scans={cycle.scans} scanIdx={scanIdx} setScanIdx={setScanIdx}/>
+            <IdeationPanel campaigns={cycle.campaigns} selectedId={campaign?.id} setSelectedId={setSelectedCampaign}/>
+            <StudioPanel campaign={campaign} assets={assets}/>
+            <SchedulerPanel schedule={cycle.schedule}/>
+            <ABLab experiments={cycle.experiments} learning={cycle.learning}/>
+          </div>
+          <footer className="mt-6 text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+            <IconZap size={11} className="text-cyan-400"/>
+            Engine notes · listening stub maps to X v2 + Reddit + Discord + LI + YT APIs;
+            ideation stub maps to Claude / GPT; creative stub maps to Flux + Sora;
+            scheduler stub maps to Buffer / native Graph APIs; experiments stub maps to an in-house contextual bandit.
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+  </script>
+</body>
+</html>
